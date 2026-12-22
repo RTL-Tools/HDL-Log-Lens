@@ -47,7 +47,7 @@ test('50 000-line log parses in under a second', () => {
 });
 
 test('empty input is fine for every tool override', () => {
-  for (const t of ['verilator', 'yosys', 'nextpnr', 'nvc'] as const) {
+  for (const t of ['verilator', 'yosys', 'nextpnr', 'nvc', 'vivado'] as const) {
     assert.deepEqual(parseLog('/w/x.log', '', t)?.findings, []);
   }
 });

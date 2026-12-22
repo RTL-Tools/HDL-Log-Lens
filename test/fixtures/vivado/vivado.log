@@ -1,0 +1,44 @@
+#-----------------------------------------------------------
+# Vivado v2024.2 (64-bit)
+# SW Build 5239630 on Fri Nov 08 22:34:34 MST 2024
+# IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+# SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+****** Vivado v2024.2 (64-bit)
+WARNING: [Vivado 12-7122] Auto Incremental Compile:: No reference checkpoint was found in run synth_1. Auto-incremental flow will not be run, the standard flow will be run instead.
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xczu3eg'
+INFO: [Device 21-403] Loading part xczu3eg-sbva484-1-i
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 7 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 255695
+WARNING: [Synth 8-11067] parameter 'C_COUNT_W' declared inside package 'aes_pkg' shall be treated as localparam [/home/james/Workspace/fpga/AES/src/aes_pkg.sv:110]
+WARNING: [Synth 8-6014] Unused sequential element decoded_reg_strb_reg[module_id] was removed.  [/home/james/Workspace/fpga/AES/out/regs/sv/aes_register_file_axi_lite.sv:290]
+WARNING: [Synth 8-6014] Unused sequential element decoded_reg_strb_reg[version] was removed.  [/home/james/Workspace/fpga/AES/out/regs/sv/aes_register_file_axi_lite.sv:290]
+WARNING: [Synth 8-6014] Unused sequential element decoded_reg_strb_reg[status] was removed.  [/home/james/Workspace/fpga/AES/out/regs/sv/aes_register_file_axi_lite.sv:290]
+WARNING: [Synth 8-6014] Unused sequential element decoded_reg_strb_reg[irq_status] was removed.  [/home/james/Workspace/fpga/AES/out/regs/sv/aes_register_file_axi_lite.sv:290]
+WARNING: [Synth 8-6014] Unused sequential element ctr_tag_mem_reg was removed. 
+WARNING: [Synth 8-6014] Unused sequential element counter_r_reg was removed.  [/home/james/Workspace/fpga/AES/src/aes_cipher.sv:180]
+WARNING: [Synth 8-6014] Unused sequential element tag_wr_q_reg was removed.  [/home/james/Workspace/fpga/AES/src/aes_cipher.sv:206]
+WARNING: [Synth 8-7129] Port enable_i in module aes_core is either unconnected or has no load
+WARNING: [Synth 8-7129] Port mask_i in module aes_core is either unconnected or has no load
+WARNING: [Synth 8-7129] Port clear_i in module aes_core is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_awprot[2] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_awprot[1] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_awprot[0] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_arprot[2] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_arprot[1] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil_arprot[0] in module aes_register_file_axi_lite is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.awaddr[7] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.araddr[7] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+WARNING: [Synth 8-3917] design aes_top has port s_axil\.bresp[0] driven by constant 0
+WARNING: [Synth 8-3917] design aes_top has port s_axil\.rresp[0] driven by constant 0
+WARNING: [Synth 8-7129] Port s_axil\.awaddr[7] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.awprot[2] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.awprot[1] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.awprot[0] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.araddr[7] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.arprot[2] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.arprot[1] in module aes_top is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axil\.arprot[0] in module aes_top is either unconnected or has no load
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+WARNING: [DRC 23-814] Not all possible (connectivity based) DRCs may have been run because this design is seen as Out of Context.

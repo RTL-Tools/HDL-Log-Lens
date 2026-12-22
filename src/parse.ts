@@ -3,21 +3,26 @@ import { dedupe } from './dedupe';
 import { parseNextpnr } from './parsers/nextpnr';
 import { parseNvc } from './parsers/nvc';
 import { parseVerilator } from './parsers/verilator';
+import { parseVivado } from './parsers/vivado';
 import { parseYosys } from './parsers/yosys';
 import type { Finding, Parser, Tool } from './types';
 
 const PARSERS: Record<Tool, Parser> = {
-  verilator: parseVerilator, yosys: parseYosys, nextpnr: parseNextpnr, nvc: parseNvc,
+  verilator: parseVerilator, yosys: parseYosys, nextpnr: parseNextpnr, nvc: parseNvc, vivado: parseVivado,
 };
 
 // nextpnr is listed before yosys: AES keeps nextpnr.log inside a yosys/ folder.
 const BY_NAME: [RegExp, Tool][] = [
-  [/nextpnr/i, 'nextpnr'], [/yosys/i, 'yosys'], [/verilator/i, 'verilator'], [/nvc/i, 'nvc'],
+  [/nextpnr/i, 'nextpnr'], [/yosys/i, 'yosys'], [/verilator/i, 'verilator'], [/nvc/i, 'nvc'], [/vivado/i, 'vivado'],
 ];
 const BY_CONTENT: [RegExp, Tool][] = [
   [/^%(Warning|Error)/m, 'verilator'],
   [/^\*\* (Error|Warning|Fatal|Note):/m, 'nvc'],
   [/^\s*Yosys \d/m, 'yosys'],
+  [/^\*\*\*\*\*\* Vivado v\d/m, 'vivado'], // batch session banner
+  [/^\*\*\* Running vivado/m, 'vivado'], // a run's runme.log (AES copies it to synth.log / impl.log)
+  [/^\| Tool Version\s*: Vivado v/m, 'vivado'], // .rpt header
+  [/^(WARNING|CRITICAL WARNING|ERROR): \[\w[\w ]* \d+-\d+\]/m, 'vivado'],
   [/nextpnr-/, 'nextpnr'],
 ];
 

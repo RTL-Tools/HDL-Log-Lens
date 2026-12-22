@@ -4,13 +4,17 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { lineRows, netlistSrcLookup, parseTiming, type LineRow, type TimingReport } from './timing';
 import { rowIndex } from './tableHtml';
-import { renderTimingHtml } from './timingHtml';
+import { renderTimingHtml, type ReportClock } from './timingHtml';
+import { hdlDeclLookup, parseVivadoTiming, type CellSrc } from './vivadoTiming';
 
 const EXCLUDE = '**/{node_modules,.venv,.bender,.git}/**';
 const DEBOUNCE_MS = 200;
+const HDL_GLOB = '**/*.{v,vh,sv,svh,vhd,vhdl}';
+const HDL_TTL_MS = 5000;
 
 export class TimingPanel implements vscode.WebviewViewProvider {
   rows: LineRow[] = [];
+  clocks: ReportClock[] = [];
   private readonly rowsChanged = new vscode.EventEmitter<void>();
   readonly onDidChangeRows = this.rowsChanged.event;
   resolved = false; // exposed for the Extension Host test
@@ -24,14 +28,15 @@ export class TimingPanel implements vscode.WebviewViewProvider {
     this.render();
   }
 
-  update(rows: LineRow[]): void {
+  update(rows: LineRow[], clocks: ReportClock[] = []): void {
     this.rows = rows;
+    this.clocks = clocks;
     this.render();
     this.rowsChanged.fire();
   }
 
   private render(): void {
-    if (this.view) this.view.webview.html = renderTimingHtml(this.rows, randomBytes(16).toString('hex'), this.view.webview.cspSource);
+    if (this.view) this.view.webview.html = renderTimingHtml(this.rows, randomBytes(16).toString('hex'), this.view.webview.cspSource, this.clocks);
   }
 
   handleMessage(msg: unknown): void {
@@ -50,7 +55,22 @@ export function registerTiming(ctx: vscode.ExtensionContext, log: (m: string) =>
   const timers = new Map<string, NodeJS.Timeout>();
   let watchers: vscode.Disposable[] = [];
 
-  const publish = () => panel.update(lineRows([...reports.values()], cfg().get<number>('worstLines', 200)));
+  const publish = () => {
+    const all = [...reports.values()];
+    panel.update(lineRows(all, cfg().get<number>('worstLines', 200)), all.flatMap((r) => r.report.clocks.map((clock) => ({ report: r.name, clock }))));
+  };
+
+  // Vivado reports carry no HDL locations: register names are matched to declarations in the workspace's HDL files
+  // (generated sources under out/ included). Re-read at most every few seconds, since several reports load at once.
+  let hdl: { at: number; lookup: Promise<CellSrc> } | undefined;
+  const hdlLookup = () => {
+    if (!hdl || Date.now() - hdl.at > HDL_TTL_MS) {
+      return (hdl = { at: Date.now(), lookup: Promise.resolve(vscode.workspace.findFiles(HDL_GLOB, EXCLUDE))
+        .then((uris) => Promise.all(uris.map(async (u) => ({ path: u.fsPath, text: await fs.promises.readFile(u.fsPath, 'utf8').catch(() => '') }))))
+        .then(hdlDeclLookup) }).lookup;
+    }
+    return hdl.lookup;
+  };
 
   const drop = (uri: vscode.Uri) => {
     if (reports.delete(uri.fsPath)) publish();
@@ -58,6 +78,12 @@ export function registerTiming(ctx: vscode.ExtensionContext, log: (m: string) =>
 
   const load = async (uri: vscode.Uri) => {
     try {
+      if (uri.fsPath.endsWith('.rpt')) {
+        const report = parseVivadoTiming(await fs.promises.readFile(uri.fsPath, 'utf8'), await hdlLookup());
+        reports.set(uri.fsPath, { name: path.basename(uri.fsPath, '.rpt'), report });
+        log(`timing: ${uri.fsPath} -> ${report.clocks.length} clocks, ${report.paths.length} paths, ${report.endpoints.filter((e) => e.src).length} endpoints traced to source`);
+        return publish();
+      }
       const timing = JSON.parse(await fs.promises.readFile(uri.fsPath, 'utf8'));
       // nextpnr writes <stem>_timing.json next to <stem>_routed.json; the routed netlist carries the HDL `src` of each cell.
       const routed = uri.fsPath.replace(/_timing\.json$/, '_routed.json');

@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as vscode from 'vscode';
 
-const TOOLS = ['verilator', 'yosys', 'nextpnr', 'nvc'];
+const TOOLS = ['verilator', 'yosys', 'nextpnr', 'nvc', 'vivado'];
 const ours = () =>
   vscode.languages.getDiagnostics().flatMap(([uri, ds]) =>
     ds.filter((d) => TOOLS.includes(d.source ?? '')).map((d) => ({ uri, d })));
@@ -16,7 +16,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let step = '';
 async function check(): Promise<void> {
   const api = (await vscode.extensions.getExtension('HDL-Tools.hdl-log-lens')!.activate()) as { problems: import('../../src/problemsView').ProblemsPanel; timing: import('../../src/timingView').TimingPanel; inline: { annotationsFor(d: vscode.TextDocument): { line: number; text: string; hover: string }[] }; inlineProblems: { notesFor(d: vscode.TextDocument): { line: number; text: string; severity: string }[] } };
-  for (let i = 0; i < 100 && !['verilator', 'yosys', 'nextpnr', 'nvc'].every((t) => ours().some((x) => x.d.source === t)); i++) await sleep(300);
+  for (let i = 0; i < 100 && !TOOLS.every((t) => ours().some((x) => x.d.source === t)); i++) await sleep(300);
 
   const all = ours();
   const bySource = (s: string) => all.filter((x) => x.d.source === s);
@@ -34,6 +34,15 @@ async function check(): Promise<void> {
 
   // nextpnr: location-less -> attached to the log file itself.
   assert.ok(bySource('nextpnr').every((x) => x.uri.fsPath.endsWith('nextpnr.log')) && bySource('nextpnr').length > 0, 'nextpnr attaches to log');
+
+  // Vivado (out/reports/vivado): synth warnings link to src/*.sv lines; vivado.log repeats synth.log but nothing is doubled.
+  const viv = bySource('vivado');
+  assert.ok(viv.some((x) => x.d.code === 'Synth 8-6014' && x.uri.fsPath.endsWith('/src/aes_cipher.sv') && x.d.range.start.line === 179), 'vivado Synth 8-6014 at aes_cipher.sv:180');
+  assert.ok(viv.some((x) => x.d.code === 'Synth 8-11067' && x.uri.fsPath.endsWith('/src/aes_pkg.sv')), 'vivado Synth 8-11067 in aes_pkg.sv');
+  const vkeys = viv.map((x) => `${x.uri.fsPath.includes('/out/reports/vivado/') ? '' : x.uri.fsPath}|${x.d.range.start.line}|${x.d.code}|${x.d.message}`);
+  assert.equal(new Set(vkeys).size, vkeys.length, 'no Vivado message is listed twice');
+  assert.ok(viv.some((x) => x.d.code === 'TIMING-18'), 'methodology report violations');
+  assert.ok(viv.every((x) => !x.uri.fsPath.includes('utilization')), 'utilization reports give no problems');
 
   // Log Lens table: default order is severity, then file, then line; every row can be waived.
   const prow = api.problems.rows;
@@ -91,6 +100,17 @@ async function check(): Promise<void> {
   for (const bad of [{ type: 'open', file: '/etc/hosts' }, { type: 'open', i: 99999 }, { type: 'open', i: '0' }, { type: 'x', i: 1 }, null, 'hi']) api.timing.handleMessage(bad);
   await sleep(500);
   assert.equal(vscode.window.activeTextEditor?.document.uri.toString(), before, 'bad messages open nothing');
+
+  // Vivado timing: AES may only have run synthesis, so point the Timing view at the synth summary too.
+  await vscode.workspace.getConfiguration('hdlLogLens').update('timingGlobs',
+    ['**/out/reports/**/*_timing.json', '**/out/reports/vivado/timing_*_routed.rpt', '**/out/reports/vivado/timing_summary_synth.rpt'], vscode.ConfigurationTarget.Global);
+  const vclk = () => api.timing.clocks.find((c) => c.report === 'timing_summary_synth');
+  for (let i = 0; i < 100 && !vclk(); i++) await sleep(100);
+  assert.ok(vclk() && vclk()!.clock.clock === 'clk' && vclk()!.clock.constraintMHz === 250, 'Vivado clk at 250 MHz in the Timing view');
+  assert.ok(Number.isFinite(vclk()!.clock.slackNs) && vclk()!.clock.achievedMHz > 0, 'with slack and achieved MHz');
+  const vrows = api.timing.rows.filter((r) => r.report === 'timing_summary_synth');
+  assert.ok(vrows.length > 0 && vrows.every((r) => /\/(src|out\/regs\/sv)\/[^/]+\.sv$/.test(r.src.file)), `Vivado timing rows trace to .sv declarations, got ${vrows.length}`);
+  await vscode.workspace.getConfiguration('hdlLogLens').update('timingGlobs', undefined, vscode.ConfigurationTarget.Global);
 
   // The Timing view lives in its own bottom-panel container: its auto-generated focus command exists and runs.
   await vscode.commands.executeCommand('workbench.view.extension.hdlLogLensProblems');
