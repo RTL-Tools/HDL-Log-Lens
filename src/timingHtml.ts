@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { LineRow } from './timing';
-import { renderTable, type Column } from './tableHtml';
+import type { ClockReport, LineRow } from './timing';
+import { esc, renderTable, type Column } from './tableHtml';
 
 const n2 = (n: number) => n.toFixed(2);
 const NONE = '1e9'; // sort key for "no value": sorts last when ascending
@@ -10,10 +10,19 @@ const COLUMNS: Column[] = [
   { label: 'Endpoints', num: true }, { label: 'Worst endpoint / path' }, { label: 'Report' },
 ];
 
-export function renderTimingHtml(rows: LineRow[], nonce: string, cspSource: string): string {
+export interface ReportClock { report: string; clock: ClockReport }
+
+// One line per clock above the table: target, achieved and slack (worst setup slack for Vivado).
+const clockLine = ({ report, clock: c }: ReportClock) =>
+  `<div class="head">${esc(c.clock)}: ${c.constraintMHz.toFixed(2)} MHz target · ${c.achievedMHz.toFixed(2)} MHz achieved · `
+  + `<span${c.slackNs < 0 ? ' class="neg"' : ''}>slack ${c.slackNs >= 0 ? '+' : ''}${c.slackNs.toFixed(3)} ns</span> · ${esc(report)}</div>`;
+
+export function renderTimingHtml(rows: LineRow[], nonce: string, cspSource: string, clocks: ReportClock[] = []): string {
   return renderTable({
     columns: COLUMNS,
-    empty: 'No timing rows with source locations. Needs a nextpnr <code>*_timing.json</code> with its sibling <code>*_routed.json</code>.',
+    header: clocks.map(clockLine).join(''),
+    empty: 'No timing rows with source locations. Needs a nextpnr <code>*_timing.json</code> with its sibling <code>*_routed.json</code>, '
+      + 'or a Vivado <code>timing_*_routed.rpt</code> whose register names match declarations in the workspace.',
     rows: rows.map((r) => {
       const label = `${path.basename(r.src.file)}:${r.src.line}`;
       const neg = r.slackNs !== undefined && r.slackNs < 0;

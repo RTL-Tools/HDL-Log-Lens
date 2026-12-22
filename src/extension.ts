@@ -48,14 +48,23 @@ export function activate(ctx: vscode.ExtensionContext): { problems: ProblemsPane
   };
   let waivedByLog = new Map<string, number>();
 
+  // Every diagnostic held per log, minus repeats across logs of one tool in one folder (Vivado's vivado.log repeats
+  // each run's synth.log/impl.log). A message attached to the log itself counts as the same wherever it is attached.
+  const visible = () => {
+    const seen = new Set<string>();
+    return [...perLog].flatMap(([logPath, files]) => [...files.values()].flatMap(({ uri, diags }) => diags.filter((d) => {
+      const k = `${path.dirname(logPath)}|${uri.fsPath === logPath ? '' : diagKey(uri, d)}|${d.source}|${d.code ?? ''}|${d.message}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).map((d) => ({ logPath, uri, d }))));
+  };
   // Table rows come straight from the diagnostics already held per log.
   const rows = (): Row[] =>
-    [...perLog].flatMap(([logPath, files]) =>
-      [...files.values()].flatMap(({ uri, diags }) =>
-        diags.map((d) => ({
-          tool: d.source ?? '', logPath, filePath: uri.fsPath, line: d.range.start.line, col: d.range.start.character,
-          severity: sevOf(d.severity), code: d.code === undefined ? undefined : String(d.code), message: d.message, target: targetOf.get(d),
-        }))));
+    visible().map(({ logPath, uri, d }) => ({
+      tool: d.source ?? '', logPath, filePath: uri.fsPath, line: d.range.start.line, col: d.range.start.character,
+      severity: sevOf(d.severity), code: d.code === undefined ? undefined : String(d.code), message: d.message, target: targetOf.get(d),
+    }));
   const panel = new ProblemsPanel();
   const summary = () => {
     const waived = [...waivedByLog.values()].reduce((a, b) => a + b, 0);
@@ -67,13 +76,11 @@ export function activate(ctx: vscode.ExtensionContext): { problems: ProblemsPane
     byKey.clear();
     collection.clear();
     const merged = new Map<string, { uri: vscode.Uri; diags: vscode.Diagnostic[] }>();
-    for (const files of perLog.values()) {
-      for (const [key, v] of files) {
-        const m = merged.get(key) ?? { uri: v.uri, diags: [] };
-        m.diags.push(...v.diags);
-        for (const d of v.diags) byKey.set(diagKey(v.uri, d), targetOf.get(d)!);
-        merged.set(key, m);
-      }
+    for (const { uri, d } of visible()) {
+      const m = merged.get(uri.toString()) ?? { uri, diags: [] };
+      m.diags.push(d);
+      byKey.set(diagKey(uri, d), targetOf.get(d)!);
+      merged.set(uri.toString(), m);
     }
     for (const { uri, diags } of merged.values()) collection.set(uri, diags);
     panel.update(rows(), summary());

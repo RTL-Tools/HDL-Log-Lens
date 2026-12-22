@@ -3,7 +3,7 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 export interface Column { label: string; num?: boolean }
 export interface Cell { text: string; v?: string | number; cls?: string; title?: string } // v: sort key (defaults to text)
 export interface TableRow { cells: Cell[]; context?: Record<string, unknown> } // context -> data-vscode-context (right-click menu)
-export interface TableOptions { columns: Column[]; rows: TableRow[]; empty: string /* trusted HTML */; filter?: boolean }
+export interface TableOptions { columns: Column[]; rows: TableRow[]; empty: string /* trusted HTML */; filter?: boolean; header?: string /* trusted HTML, above the table */ }
 
 // One page shell for every table view: sortable columns, optional filter box, row click/Enter -> {type:'open', i}.
 // `i` is the row's position in the data we sent, so it stays right after the user re-sorts; the extension looks the
@@ -35,7 +35,8 @@ td.src{color:var(--vscode-textLink-foreground)}
 tbody tr{cursor:pointer} tbody tr:hover{background:var(--vscode-list-hoverBackground)}
 tbody tr:focus{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .empty{padding:8px 12px;opacity:.8}
-</style></head><body>${table}
+.head{padding:4px 8px;opacity:.85} .head .neg{color:var(--vscode-errorForeground)}
+</style></head><body>${o.header ?? ''}${table}
 <script nonce="${nonce}">
 (function(){
   var tb=document.querySelector('tbody'); if(!tb) return;

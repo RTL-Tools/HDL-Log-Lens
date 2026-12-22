@@ -45,3 +45,9 @@ test('line without slack or endpoints shows empty cells, not NaN/undefined', () 
   assert.ok(!body.includes('NaN') && !body.includes('undefined'), 'no undefined/NaN in cells');
   assert.match(h, /data-v="1e9"><\/td>/);
 });
+
+test('clock line above the table: target, achieved, slack (negative flagged), report', () => {
+  const h = renderTimingHtml([], 'NONCE', 'vscode-webview://x', [{ report: 'timing_summary_routed', clock: { clock: 'clk', constraintMHz: 250, achievedMHz: 237.81, slackNs: -0.205 } }]);
+  assert.match(h, /clk: 250\.00 MHz target · 237\.81 MHz achieved · <span class="neg">slack -0\.205 ns<\/span> · timing_summary_routed/);
+  assert.match(renderTimingHtml([], 'N', 'x', [{ report: 'r', clock: { clock: '<c>', constraintMHz: 1, achievedMHz: 2, slackNs: 0.5 } }]), /&#60;c&#62;: .*slack \+0\.500 ns/);
+});

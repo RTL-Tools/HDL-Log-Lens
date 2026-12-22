@@ -1,0 +1,48 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2 (lin64) Build 5239630 Fri Nov 08 22:34:34 MST 2024
+| Date         : Tue Dec 22 22:40:00 2026
+| Host         : fedora running 64-bit Fedora release 45 (Forty Five)
+| Command      : report_drc -file /home/james/Workspace/fpga/AES/out/reports/vivado/drc_routed.rpt
+| Design       : aes_impl_top
+| Device       : xczu3eg-sbva484-1-i
+| Speed File   : -1
+| Design State : Fully Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Report DRC
+
+Table of Contents
+-----------------
+1. REPORT SUMMARY
+2. REPORT DETAILS
+
+1. REPORT SUMMARY
+-----------------
+            Netlist: netlist
+          Floorplan: design_1
+      Design limits: <entire design considered>
+           Ruledeck: default
+             Max checks: <unlimited>
+             Checks found: 3
++----------+------------------+----------------------------+--------+
+| Rule     | Severity         | Description                | Checks |
++----------+------------------+----------------------------+--------+
+| NSTD-1   | Critical Warning | Unspecified I/O Standard   | 1      |
+| UCIO-1   | Warning          | Unconstrained Logical Port | 1      |
+| PLHOLDVIO-2 | Advisory      | Non-Optimal Hold Timing    | 1      |
++----------+------------------+----------------------------+--------+
+
+2. REPORT DETAILS
+-----------------
+NSTD-1#1 Critical Warning
+Unspecified I/O Standard  
+3 out of 4 logical ports use I/O standard (IOSTANDARD) value 'DEFAULT', instead of a user assigned specific value. Problem ports: led[0], led[1], led[2].
+Related violations: <none>
+
+UCIO-1#1 Warning
+Unconstrained Logical Port  
+3 out of 4 logical ports have no user assigned specific location constraint (LOC). Problem ports: led[0], led[1], led[2].
+Related violations: <none>
+
+

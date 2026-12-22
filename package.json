@@ -1,9 +1,9 @@
 {
   "name": "hdl-log-lens",
   "displayName": "HDL Log Lens",
-  "description": "Shows warnings and errors from Verilator, NVC, Yosys and nextpnr logs in the Problems panel.",
+  "description": "Shows warnings and errors from Verilator, NVC, Yosys, nextpnr and Vivado logs in the Problems panel.",
   "icon": "media/logo.png",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "HDL-Tools",
   "license": "MIT",
   "engines": {
@@ -75,7 +75,8 @@
             "verilator",
             "yosys",
             "nextpnr",
-            "nvc"
+            "nvc",
+            "vivado"
           ],
           "default": "auto",
           "description": "Force one parser for every log instead of auto-detecting from file name and contents."
@@ -94,9 +95,10 @@
             "type": "string"
           },
           "default": [
-            "**/out/reports/**/*_timing.json"
+            "**/out/reports/**/*_timing.json",
+            "**/out/reports/vivado/timing_*_routed.rpt"
           ],
-          "description": "Glob patterns of nextpnr timing reports (--report JSON) for the Timing view. A sibling <name>_routed.json, when present, maps delay to source lines."
+          "description": "Glob patterns of timing reports for the Timing view: nextpnr --report JSON (a sibling <name>_routed.json, when present, maps delay to source lines) and Vivado report_timing_summary / report_timing text (.rpt; register names are matched to HDL declarations)."
         },
         "hdlLogLens.inlineTiming": {
           "type": "boolean",
